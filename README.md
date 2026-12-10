@@ -49,11 +49,27 @@ write-up: **[docs/DIAGNOSIS.md](docs/DIAGNOSIS.md)**.
 #    reboot and pick the "linux-zen-rtcfix" boot entry
 ```
 
+Because the build takes ~30–45 min and `-i` only reaches `sudo pacman -U` at the
+very end, it's often nicer to **decouple build from install** so the password
+prompt lands when you're back at the keyboard:
+
+```sh
+./build-rtcfix.sh        # build only -> out/, no sudo; walk away
+./build-rtcfix.sh -l     # later: list cached builds (newest first)
+./build-rtcfix.sh -U     # install the newest cached build (prints which); -U FILE for a specific one
+```
+
+The package is written to `out/` *before* any install runs, so a missed or
+declined sudo prompt never loses the build — just finish it later with `-U`.
+
 Other targets: `-b latest` (upstream HEAD), `-b 7.0.10.zen1-1` (an exact tag).
-Drop more patches into `patches/` and they stack. Each build gets a timestamped
-`pkgrel`, so `uname -r` always tells you which build you booted. The script
-**fails loudly** if a patch stops applying after a kernel bump, rather than
-silently shipping an unpatched kernel.
+Drop more patches into `patches/` and they stack. By default the build
+**mirrors** stock's version (`linux-zen-rtcfix 7.0.11.zen1-1` parallels
+`linux-zen 7.0.11.zen1-1`), upgrading in place across kernel bumps; add `-d` to
+timestamp `pkgrel` instead, so repeated rebuilds of the *same* kernel stay
+distinct in `uname -r` while you iterate on the patch. The script **fails
+loudly** if a patch stops applying after a kernel bump, rather than silently
+shipping an unpatched kernel.
 
 ## Verify the fix
 
